@@ -184,52 +184,181 @@
 
 #calendar-event-birthday { width: auto; margin-right: .5rem; accent-color: #80ff00; }
 
-.module-card[data-module="bvb"] { border-top: 3px solid #f5d328; padding: 14px; }
-.bvb-match { padding: 9px 0; border-bottom: 1px solid #ffffff18; }
-.bvb-match p { margin: 5px 0; }
-.bvb-match small { color: #aaa; }
-.bvb-table { width: 100%; border-collapse: collapse; font-size: .75rem; margin-bottom: 0; }
-.bvb-table th, .bvb-table td { padding: 6px 3px; text-align: right; border-bottom: 1px solid #ffffff12; }
-.bvb-table th:nth-child(2), .bvb-table td:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
-.bvb-table .bvb-highlight { color: #f5d328; background: #f5d32815; font-weight: bold; }
+/* BVB — fixtures and standings share the same crest sizes and column widths. */
+.module-card[data-module="bvb"] {
+  --bvb-yellow: #ffdf00;
+  --bvb-muted: #a9afb8;
+  --bvb-line: #ffffff10;
+  --bvb-inset: 16px;
+  container: bvb / inline-size;
+  background: #1d2024;
+  border: 1px solid #ffffff1a;
+  color: #f5f6f7;
+  padding: 0;
+  overflow: hidden;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+[data-bvb-content] .module-muted { margin: 0; padding: 14px var(--bvb-inset); }
+.bvb-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bvb-team-name { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bvb-team-logo, .bvb-competition-logo {
+  display: grid;
+  position: relative;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 30px;
+}
+.bvb-team-logo img, .bvb-competition-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bvb-team-logo img { filter: drop-shadow(0 1px 2px #0005); }
+.bvb-team-logo-wide img { width: 108%; left: -4%; }
+.bvb-team-logo-tall img { height: 110%; top: -5%; }
+.bvb-logo-fallback { font-size: 9px; font-weight: 700; }
+.bvb-logo-fallback:empty {
+  width: 60%;
+  height: 75%;
+  clip-path: polygon(0 0, 100% 0, 93% 70%, 50% 100%, 7% 70%);
+  background: linear-gradient(90deg, #707984 50%, #505864 50%);
+}
 
-.bvb-matches { overflow-x: auto; }
-.bvb-match { display: flex; align-items: center; gap: 5px; white-space: nowrap; min-width: max-content; font-size: .7rem; }
-.bvb-competition-logo, .bvb-team-logo { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 22px; height: 22px; flex: 0 0 22px; }
-.bvb-competition-logo { width: 30px; height: 30px; flex-basis: 30px; background: transparent; color: #eee; }
-.bvb-competition-logo img, .bvb-team-logo img { position: absolute; inset: 0; width: 22px; height: 22px; object-fit: contain; filter: none; }
-.bvb-competition-logo img { width: 100%; height: 100%; }
-.bvb-competition-cl img { filter: brightness(0) invert(1); }
-.bvb-logo-fallback { font-size: 8px; font-weight: bold; }
-.bvb-kickoff { font-size: .85rem; font-variant-numeric: tabular-nums; color: #e1e4e7; }
-.bvb-team { display: inline-flex; align-items: center; gap: 3px; }
-.bvb-team-name { max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
+/* Show the competition marks without the tiny wordmarks below them. */
+.bvb-competition { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.bvb-competition-logo { width: 24px; height: auto; aspect-ratio: 1; overflow: hidden; }
+.bvb-competition-bl { aspect-ratio: 5 / 4; border-radius: 2px; }
+.bvb-competition-bl img { height: auto; }
+.bvb-competition-cl img { width: 210%; height: auto; left: -55%; filter: brightness(0) invert(1); }
 
-/* Keep fixture rows readable within the wider BVB rail. */
-.dashboard-right-rail:has([data-module="bvb"]) { width: min(100%, 340px); }
-.bvb-matches { overflow-x: visible; }
-.bvb-match { min-width: 0; width: 100%; }
-.bvb-team { flex: 1 1 0; min-width: 0; }
-.bvb-team-name { max-width: none; min-width: 0; }
-.bvb-kickoff, .bvb-versus { flex-shrink: 0; }
-.bvb-match { display: grid; grid-template-columns: 30px max-content minmax(0, 1fr) 8px minmax(0, 1fr); }
-.bvb-match .bvb-kickoff { margin-right: 8px; }
-.bvb-match .bvb-team { min-width: 0; }
-.bvb-match .bvb-team:nth-child(3) { justify-content: flex-end; }
-.bvb-match .bvb-versus { text-align: center; }
-.bvb-match .bvb-team-name { display: inline; flex-shrink: 0; }
+.bvb-match {
+  display: grid;
+  grid-template-columns: 24px 1.2fr 1fr 12px 1fr;
+  align-items: center;
+  gap: 7px;
+  margin-inline: var(--bvb-inset);
+  padding-block: 10px;
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.bvb-match:not(.bvb-featured) + .bvb-match { border-top: 1px solid var(--bvb-line); }
+.bvb-match:not(.bvb-featured) .bvb-home { justify-content: flex-end; }
+.bvb-match:not(.bvb-featured) .bvb-away { flex-direction: row-reverse; justify-content: flex-end; }
+.bvb-match:not(.bvb-featured) .bvb-dortmund { color: var(--bvb-yellow); }
+.bvb-kickoff { display: grid; gap: 1px; white-space: nowrap; padding-left: 4px; }
+.bvb-kickoff span { color: var(--bvb-muted); font-weight: 500; font-size: .75rem; }
+.bvb-kickoff strong { font-size: .9375rem; font-weight: 650; }
+.bvb-versus { text-align: center; color: #858b92; }
+
+.bvb-featured {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "league league league" "home time away" "home venue away";
+  gap: 0 6px;
+  margin: 0;
+  padding: 14px 10px 18px;
+  text-align: center;
+  border-bottom: 1px solid #ffffff14;
+  background: radial-gradient(ellipse at 50% -70%, #4a4524, transparent 70%), #131519;
+}
+.bvb-featured::before, .bvb-featured::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(118deg, var(--bvb-yellow) 0 4%, transparent 4% 5%, #ffdf0060 5% 6%, transparent 6% 8%, #ffdf0014 8% 17%, transparent 17% 19%, #ffdf0009 19% 23%, transparent 23%);
+}
+.bvb-featured::after { transform: rotate(180deg); }
+.bvb-featured .bvb-competition { grid-area: league; flex-wrap: wrap; font-size: .75rem; margin-bottom: 15px; }
+.bvb-featured .bvb-competition-logo { width: 20px; }
+.bvb-round { color: #bbc0c6; font-weight: 500; }
+.bvb-round::before { content: "·"; padding-right: 8px; }
+.bvb-featured .bvb-team { flex-direction: column; font-size: .875rem; font-weight: 700; }
+.bvb-featured .bvb-team-logo { width: min(100%, 76px); height: 58px; }
+.bvb-featured .bvb-team-logo-wide { width: min(95%, 78px); }
+.bvb-featured .bvb-team-logo img { filter: drop-shadow(0 3px 4px #0006); }
+.bvb-featured .bvb-home { grid-area: home; }
+.bvb-featured .bvb-away { grid-area: away; }
+.bvb-featured .bvb-kickoff { grid-area: time; align-self: center; gap: 3px; padding: 0; }
+.bvb-featured .bvb-kickoff span { color: #d3d5d9; font-size: .8125rem; }
+.bvb-featured .bvb-kickoff strong { color: var(--bvb-yellow); font-size: 2rem; line-height: 1.05; letter-spacing: -.04em; font-weight: 800; }
+.bvb-venue { grid-area: venue; color: var(--bvb-muted); text-transform: uppercase; letter-spacing: .1em; font-size: .625rem; }
+
+.bvb-table-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 16px var(--bvb-inset) 10px;
+  border-top: 1px solid #ffffff12;
+  font-size: 1.075rem;
+  letter-spacing: -.02em;
+}
+.bvb-table-title::before {
+  content: "";
+  width: 13px;
+  height: 14px;
+  transform: skew(-20deg);
+  background: repeating-linear-gradient(90deg, var(--bvb-yellow) 0 3px, transparent 3px 5px);
+}
+.bvb-table-title span { margin-left: auto; font-size: .8125rem; font-weight: 500; color: var(--bvb-muted); letter-spacing: normal; }
+.bvb-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8125rem; }
+.bvb-table th, .bvb-table td { text-align: right; padding: 0 4px; }
+.bvb-table th { color: var(--bvb-muted); font-size: .75rem; font-weight: 600; height: 28px; }
+.bvb-table th:first-child, .bvb-table td:first-child { width: 10%; text-align: center; padding: 0 0 0 5px; }
+.bvb-table th:nth-child(2), .bvb-table td:nth-child(2) { text-align: left; }
+.bvb-table th:nth-child(3) { width: 10%; }
+.bvb-table th:nth-child(4) { width: 13%; }
+.bvb-table th:last-child, .bvb-table td:last-child { width: 16%; padding-right: var(--bvb-inset); }
+.bvb-table td { border-top: 1px solid var(--bvb-line); height: 38px; color: #c2c7ce; }
+.bvb-table td:first-child { font-size: .75rem; color: var(--bvb-muted); }
+.bvb-table td:nth-child(2) { color: #f4f5f6; font-weight: 500; }
+.bvb-table td:last-child { font-weight: 700; color: #fff; font-size: .875rem; }
+.bvb-table .bvb-team-logo { width: 34px; height: 26px; }
+.bvb-table .bvb-highlight { background: linear-gradient(90deg, #ffdf0021, #ffdf000d); }
+.bvb-table .bvb-highlight td { color: var(--bvb-yellow); font-weight: 700; }
+.bvb-highlight td:first-child { box-shadow: inset 3px 0 var(--bvb-yellow); }
+@media (hover: hover) {
+  .bvb-table tbody tr:not(.bvb-highlight):hover { background: #ffffff06; }
+}
+
+/* The fixed desktop rail can also lose space to a scrollbar. */
+@container bvb (max-width: 315px) {
+  [data-bvb-content] { --bvb-inset: 12px; }
+  .bvb-match:not(.bvb-featured) { gap: 5px; }
+  .bvb-team { gap: 5px; }
+  .bvb-match:not(.bvb-featured) .bvb-team-logo { width: 32px; height: 28px; }
+  .bvb-table .bvb-team-logo { width: 31px; height: 25px; }
+}
+@container bvb (max-width: 280px) {
+  [data-bvb-content] { --bvb-inset: 8px; }
+  .bvb-match:not(.bvb-featured) { grid-template-columns: 20px 1.15fr 1fr 8px 1fr; gap: 3px; font-size: .75rem; }
+  .bvb-match:not(.bvb-featured) .bvb-team-logo { width: 26px; height: 25px; }
+  .bvb-competition-logo { width: 20px; }
+  .bvb-kickoff { padding-left: 2px; }
+  .bvb-kickoff span { font-size: .6875rem; }
+  .bvb-featured { padding-inline: 5px; }
+  .bvb-featured .bvb-team { font-size: .75rem; }
+  .bvb-featured .bvb-team-logo { height: 48px; }
+  .bvb-featured .bvb-kickoff strong { font-size: 1.65rem; }
+  .bvb-featured .bvb-kickoff span { font-size: .75rem; }
+  .bvb-table { font-size: .75rem; }
+  .bvb-table th, .bvb-table td { padding-inline: 2px; }
+  .bvb-table .bvb-team-logo { width: 26px; height: 23px; }
+}
+
 @media (min-width: 1101px) {
   .dashboard-right-rail:has([data-module="bvb"]) { width: max(340px, min(var(--right-note-width, 280px), max(280px, calc((100vw - 700px) / 2)))); }
 }
 @media (max-width: 1100px) {
   .dashboard-right-rail:has([data-module="bvb"]) { width: min(calc(100% - 24px), 340px); }
 }
-
-.bvb-team-logo { width: 32px; height: 28px; flex-basis: 32px; }
-.bvb-team-logo img { width: 100%; height: 100%; }
-.bvb-table .bvb-team { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 6px; }
-.bvb-table .bvb-team-logo { width: 36px; height: 28px; }
-.bvb-table .bvb-team-name { white-space: nowrap; }
 
 /* Side modules must never change the position or width of the central dashboard. */
 body .dashboard-layout,
