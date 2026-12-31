@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <title>Dashboard KH7</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1a1a1a">
-  <link rel="stylesheet" href="style.css?v=2.9.20">
-  <link rel="stylesheet" href="modules.css?v=2.9.20">
+  <meta name="theme-color" content="#0a1112">
+  <link rel="stylesheet" href="style.css?v=3.0.0">
+  <link rel="stylesheet" href="modules.css?v=3.0.0">
   <link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="shortcut icon" href="favicon.ico">
@@ -15,15 +15,32 @@
   <link rel="manifest" href="site.webmanifest">
 </head>
 <body>
-  <div class="dashboard-status-row">
-  <button id="weather-info" class="weather-info" type="button" aria-expanded="false" aria-controls="weather-panel">
-    <span class="weather-placeholder">--°C</span>
-  </button>
-  <button id="portfolio-info" class="portfolio-info hidden" type="button" aria-expanded="false" aria-controls="portfolio-panel" aria-label="Krypto-Portfolio aufklappen">Portfolio —</button>
-  <div id="inventory-info" class="inventory-info hidden" aria-label="CS2-Inventar">
-    <div id="inventory-values" class="inventory-values"></div>
-    <button id="inventory-settings" class="portfolio-info" type="button" aria-label="CS2-Profile verwalten" aria-expanded="false" aria-controls="inventory-panel">⚙</button>
-  </div>
+  <div class="dashboard-bar">
+    <div class="dashboard-status-row">
+      <button id="weather-info" class="weather-info" type="button" aria-expanded="false" aria-controls="weather-panel">
+        <span class="weather-placeholder">-- °C</span>
+      </button>
+      <div class="account-strip">
+        <button id="portfolio-info" class="portfolio-info hidden" type="button" aria-expanded="false" aria-controls="portfolio-panel" aria-label="Krypto-Portfolio aufklappen">Portfolio —</button>
+        <div id="inventory-info" class="inventory-info hidden" aria-label="CS2-Inventar">
+          <div id="inventory-values" class="inventory-values"></div>
+          <button id="inventory-settings" class="portfolio-info" type="button" aria-label="CS2-Profile verwalten" aria-expanded="false" aria-controls="inventory-panel">⚙</button>
+        </div>
+      </div>
+    </div>
+    <div id="lock-container">
+      <button id="header-date" type="button" title="Kalender öffnen" aria-label="Kalender öffnen" aria-expanded="false" aria-controls="calendar-modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17h1m3 0h1"/></svg>
+        <span id="date-label"></span>
+      </button>
+      <span id="clock" title="Aktuelle Uhrzeit"></span>
+      <button id="add-tile-btn" class="header-icon-btn hidden" type="button" title="Hinzufügen" aria-label="Kachel oder Modul hinzufügen">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button id="lock-btn" class="header-icon-btn" type="button" title="Anmelden" aria-label="Anmelden">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M12 14.5v2"/><path class="lock-closed" d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/><path class="lock-open" d="M7.5 10V7a4.5 4.5 0 0 1 9 0"/></svg>
+      </button>
+    </div>
   </div>
   <div id="weather-panel" class="weather-panel hidden" aria-live="polite"></div>
   <div id="portfolio-panel" class="portfolio-panel hidden" aria-label="Mein Krypto-Portfolio"></div>
@@ -31,7 +48,7 @@
   <aside id="notes-dock" class="notes-dock hidden" aria-label="Meine Haftnotizen"></aside>
 
   <header>
-    <img src="images/logo_transparent.png" alt="KH7" class="logo" id="logo">
+    <img src="images/logo_transparent.png" alt="KH7" class="logo" width="623" height="689" id="logo">
   </header>
 
   <main class="dashboard-layout">
@@ -46,13 +63,15 @@
           id="search-input"
           autofocus
           class="search-input"
-          placeholder=" "
+          placeholder="Google durchsuchen"
           autocomplete="off"
+          role="combobox"
           aria-label="Google durchsuchen"
           aria-autocomplete="list"
           aria-controls="search-suggestions"
           aria-expanded="false"
         >
+        <button type="button" class="favorite-search hidden" id="favorite-search" title="Nur Favoriten durchsuchen (@)" aria-label="Nur Favoriten durchsuchen" aria-pressed="false">@</button>
         <button type="submit" class="search-button" aria-label="Suchen">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
@@ -64,11 +83,21 @@
     </form>
 
     <nav id="categories" class="categories hidden" aria-label="Kategorien">
-      <button class="category-tab" type="button" data-category="all" aria-pressed="true">Alle</button>
-      <button class="category-tab" type="button" data-category="social" aria-pressed="false">Social</button>
-      <button class="category-tab" type="button" data-category="medien" aria-pressed="false">Medien</button>
-      <button class="category-tab" type="button" data-category="tools" aria-pressed="false">Tools</button>
-      <button class="category-tab" type="button" data-category="privat" aria-pressed="false">Privat</button>
+      <button class="category-tab" type="button" data-category="all" aria-pressed="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Alle
+      </button>
+      <button class="category-tab" type="button" data-category="social" aria-pressed="false">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 5 0 0 1 13 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3.5 5v1"/></svg>Social
+      </button>
+      <button class="category-tab" type="button" data-category="medien" aria-pressed="false">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>Medien
+      </button>
+      <button class="category-tab" type="button" data-category="tools" aria-pressed="false">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 6.3a6 6 0 0 1-7.5 7.6l-6.7 6.7a2.3 2.3 0 0 1-3.2-3.3L10 10.6a6 6 0 0 1 7.5-7.5l-4 4 3.2 3.2z"/></svg>Tools
+      </button>
+      <button class="category-tab" type="button" data-category="privat" aria-pressed="false">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM9 12l2 2 4-4"/></svg>Privat
+      </button>
     </nav>
 
     <p id="tiles-status" class="tiles-status hidden"></p>
@@ -83,14 +112,7 @@
     </div>
   </main>
 
-  <div id="lock-container">
-    <button id="header-date" type="button" title="Kalender öffnen" aria-label="Kalender öffnen" aria-expanded="false" aria-controls="calendar-modal"></button>
-    <span id="clock" title="Aktuelle Uhrzeit"></span>
-    <button id="add-tile-btn" class="header-icon-btn hidden" type="button" title="Hinzufügen" aria-label="Kachel oder Modul hinzufügen">＋</button>
-    <button id="lock-btn" class="header-icon-btn" type="button" title="Anmelden" aria-label="Anmelden">🔒</button>
-  </div>
-
-  <button class="version-info" id="version-info" type="button">v2.9.20</button>
+  <button class="version-info" id="version-info" type="button">v3.0.0</button>
 
   <div id="login-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <button class="modal-bg" type="button" data-close-modal aria-label="Schließen"></button>
@@ -172,6 +194,10 @@
         <button type="button" class="close-btn" data-close-modal aria-label="Schließen">&times;</button>
       </div>
       <div class="modal-body">
+        <div class="changelog-block">
+          <div class="changelog-version"><span>v3.0.0</span><time class="changelog-date" datetime="2026-12-31">31.12.2026</time></div>
+          <div class="changelog-details">Neue Glasoptik für die Startseite. Die Suche findet jetzt auch deine Favoriten. Mit @ durchsuchst du nur deine Kacheln. Bearbeiten und Löschen findest du im Drei-Punkte-Menü jeder Kachel.</div>
+        </div>
         <div class="changelog-block">
           <div class="changelog-version"><span>v2.9.20</span><time class="changelog-date" datetime="2026-12-30">30.12.2026</time></div>
           <div class="changelog-details">Das BVB-Modul zeigt den nächsten Anpfiff mit großen Wappen und markiert Dortmund in der Bundesliga-Tabelle. Die Wappen von Aston Villa und AEK Athen sind jetzt auch dabei.</div>
@@ -352,11 +378,11 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.min.js" integrity="sha384-yiVMs0R/Jyz7OhoXa/DsEMUSBLjEhr/QJta2ONO+zB6I8/GmNg/7AUFrZmAJV7KV" crossorigin="anonymous"></script>
-  <script src="config.js?v=2.9.20"></script>
-  <script src="app.js?v=2.9.20" defer></script>
-  <script src="bvb.js?v=2.9.20" defer></script>
-  <script src="modules.js?v=2.9.20" defer></script>
-  <script src="holidays.js?v=2.9.20" defer></script>
-  <script src="calendar.js?v=2.9.20" defer></script>
+  <script src="config.js?v=3.0.0"></script>
+  <script src="app.js?v=3.0.0" defer></script>
+  <script src="bvb.js?v=3.0.0" defer></script>
+  <script src="modules.js?v=3.0.0" defer></script>
+  <script src="holidays.js?v=3.0.0" defer></script>
+  <script src="calendar.js?v=3.0.0" defer></script>
 </body>
 </html>

@@ -46,6 +46,7 @@ const elements = {
   addTileButton: document.getElementById("add-tile-btn"),
   clock: document.getElementById("clock"),
   headerDate: document.getElementById("header-date"),
+  dateLabel: document.getElementById("date-label"),
   loginModal: document.getElementById("login-modal"),
   loginForm: document.getElementById("login-form"),
   loginEmail: document.getElementById("login-email"),
@@ -68,6 +69,7 @@ const elements = {
   weatherInfo: document.getElementById("weather-info"),
   weatherPanel: document.getElementById("weather-panel"),
   searchForm: document.getElementById("search-form"),
+  favoriteSearch: document.getElementById("favorite-search"),
   searchInput: document.getElementById("search-input"),
   searchSuggestions: document.getElementById("search-suggestions"),
   searchWrapper: document.querySelector(".search-wrapper"),
@@ -108,30 +110,78 @@ function updateClock() {
   const hours = String(now.getHours()).padStart(2, "0");
   const minutes = String(now.getMinutes()).padStart(2, "0");
   elements.clock.textContent = `${hours}:${minutes}`;
-  elements.headerDate.textContent = `${now.toLocaleDateString("de-DE", { weekday: "long" })}, ${now.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+  const date = now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  elements.dateLabel.textContent = date;
+  elements.headerDate.dataset.short = now.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  elements.headerDate.title = date + " · Kalender öffnen";
+  elements.headerDate.setAttribute("aria-label", elements.headerDate.title);
 }
 
-function weatherIcon(code) {
-  if ([1, 2, 3].includes(code)) return "🌤️";
-  if ([45, 48].includes(code)) return "🌫️";
-  if ([51, 53, 55, 56, 57].includes(code)) return "🌦️";
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "🌧️";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "❄️";
-  if ([95, 96, 99].includes(code)) return "⛈️";
-  return "☀️";
+function weatherIcon(code, isDay = true) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const attrs = { class: "weather-icon", viewBox: "0 0 24 24", width: 22, height: 22, role: "img",
+    fill: "none", stroke: "currentColor", "stroke-width": 1.75, "stroke-linecap": "round", "stroke-linejoin": "round" };
+  for (const [key, value] of Object.entries(attrs)) svg.setAttribute(key, value);
+  const draw = (d, color = "currentColor") => {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("stroke", color);
+    svg.append(path);
+  };
+  const gold = "#ffd176", blue = "#83ccff";
+  let label = "Bewölkt";
+  if (code === 0) {
+    label = isDay ? "Sonnig" : "Klare Nacht";
+    if (isDay) draw("M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5", gold);
+    else draw("M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z", "#cedeef");
+  } else if ([1, 2, 3].includes(code)) {
+    if (code !== 3) {
+      label = "Leicht bewölkt";
+      if (isDay) draw("M4.6 12.4A4.6 4.6 0 1 1 13 9M8.5 1.5v1.3M1 9h1.3m.9-5.3.9.9m9.7-.9-.9.9", gold);
+      else draw("M5 13A6.2 6.2 0 0 1 8 2a5.6 5.6 0 0 0 4 5.5", "#cedeef");
+    }
+    draw("M7 20a3.7 3.7 0 0 1 .8-7.3 5.6 5.6 0 0 1 11 .4 3.5 3.5 0 0 1-.2 6.9Z");
+  } else if ([45, 48].includes(code)) {
+    label = "Nebel";
+    draw("M4 6h12M7 10h14M3 14h13M8 18h12");
+  } else if ([71, 73, 75, 77, 85, 86].includes(code)) {
+    label = "Schnee";
+    draw("M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2M4 10l3-1.1-.6-3M20 14l-3 1.1.6 3M4 14l3 1.1-.6 3M20 10l-3-1.1.6-3", "#c5eaff");
+  } else if (code >= 51 && code <= 99) {
+    draw("M6 15a4 4 0 0 1 .4-8 6 6 0 0 1 11.5 0 4 4 0 0 1 .1 8");
+    if (code >= 95) {
+      label = "Gewitter";
+      draw("M13 11l-4 6h6l-4 5", gold);
+    } else {
+      label = code < 60 ? "Nieselregen" : "Regen";
+      draw("M10 14l-1 3m5-3-1 3m-7 2-1 2m6-2-1 2m6-2-1 2", blue);
+    }
+  } else {
+    label = "Wetter nicht verfügbar";
+    draw("M5 15a4 4 0 0 1 1-8 6 6 0 0 1 12 0 4 4 0 0 1 1 8M9 16h6");
+  }
+  svg.setAttribute("aria-label", label);
+  return svg;
 }
 
 async function loadCurrentWeather() {
+  const button = elements.weatherInfo;
   try {
-    const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.6187&longitude=7.5287&current=temperature_2m,weathercode&timezone=Europe%2FBerlin");
+    const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.6187&longitude=7.5287&current=temperature_2m,weathercode,is_day&timezone=Europe%2FBerlin");
     if (!response.ok) throw new Error("Wetter nicht erreichbar");
-    const data = await response.json();
-    const icon = weatherIcon(data.current.weathercode);
-    elements.weatherInfo.innerHTML = `<span class="weather-emoji" aria-hidden="true">${icon}</span><span>${data.current.temperature_2m}&deg;C</span>`;
-    elements.weatherInfo.title = "Fünf-Tage-Vorschau anzeigen";
+    const { current } = await response.json();
+    if (!Number.isFinite(current.temperature_2m)) throw new Error("Keine Temperatur");
+    const icon = weatherIcon(current.weathercode ?? current.weather_code, current.is_day !== 0);
+    const temperature = document.createElement("span");
+    temperature.textContent = current.temperature_2m.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " °C";
+    button.replaceChildren(icon, temperature);
+    button.title = icon.getAttribute("aria-label") + " · Fünf-Tage-Vorschau";
   } catch {
-    elements.weatherInfo.textContent = "n/a";
+    button.replaceChildren(weatherIcon(null), "– °C");
+    button.title = "Wetter nicht verfügbar · Fünf-Tage-Vorschau";
   }
+  button.setAttribute("aria-label", button.title + ", " + button.textContent);
 }
 
 async function loadForecast() {
@@ -146,18 +196,22 @@ async function loadForecast() {
     title.textContent = "Vorhersage";
     fragment.appendChild(title);
 
+    const codes = data.daily.weathercode ?? data.daily.weather_code;
+    const degrees = value => Number.isFinite(value) ? Math.round(value) + "°" : "–";
     data.daily.time.slice(0, 5).forEach((time, index) => {
       const row = document.createElement("div");
       row.className = "forecast-day";
-      const weekday = new Date(`${time}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short" });
-      const max = Math.round(data.daily.temperature_2m_max[index]);
-      const min = Math.round(data.daily.temperature_2m_min[index]);
-      row.innerHTML = `<span>${weekday}</span><span aria-hidden="true">${weatherIcon(data.daily.weathercode[index])}</span><span>${max}°/${min}°</span>`;
+      const weekday = document.createElement("span");
+      weekday.textContent = new Date(`${time}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short" });
+      const range = document.createElement("span");
+      range.textContent = degrees(data.daily.temperature_2m_max[index]) + " / " + degrees(data.daily.temperature_2m_min[index]);
+      row.append(weekday, weatherIcon(codes[index]), range);
       fragment.appendChild(row);
     });
     elements.weatherPanel.replaceChildren(fragment);
   } catch {
-    elements.weatherPanel.textContent = "Fehler beim Laden der Wetterdaten.";
+    delete elements.weatherPanel.dataset.loaded;
+    elements.weatherPanel.textContent = "Vorhersage momentan nicht verfügbar.";
   }
 }
 
@@ -178,16 +232,16 @@ function applyAdminAppearance() {
   elements.tilesStatus.classList.toggle("hidden", !state.isAdmin);
   elements.categories.classList.toggle("hidden", !state.isAdmin);
   elements.addTileButton.classList.toggle("hidden", !state.isAdmin);
-  elements.lockButton.textContent = state.isAdmin ? "🔓" : "🔒";
+  elements.favoriteSearch.classList.toggle("hidden", !state.isAdmin);
+  elements.searchInput.placeholder = state.isAdmin ? "Google & Favoriten" : "Google durchsuchen";
+  elements.searchInput.setAttribute("aria-label", state.isAdmin ? "Google oder Favoriten durchsuchen" : "Google durchsuchen");
+  if (!state.isAdmin) {
+    hideSuggestions();
+    if (elements.searchInput.value.trimStart().startsWith("@")) elements.searchInput.value = "";
+    elements.favoriteSearch.setAttribute("aria-pressed", "false");
+  }
   elements.lockButton.title = state.isAdmin ? "Abmelden" : "Anmelden";
   elements.lockButton.setAttribute("aria-label", state.isAdmin ? "Abmelden" : "Anmelden");
-  document.documentElement.style.setProperty("--highlight-color", "#00ff00");
-  elements.logo.src = "images/logo_transparent.png";
-  if (state.isAdmin) {
-    elements.logo.classList.remove("flash");
-    void elements.logo.offsetWidth;
-    elements.logo.classList.add("flash");
-  }
 }
 
 function safeHttpUrl(value, allowRelative = false) {
@@ -236,6 +290,45 @@ function setActiveCategory(category) {
   renderTiles();
 }
 
+function closeTileMenu(restoreFocus = false) {
+  const menu = elements.tiles.querySelector(".tile-menu[open]");
+  if (!menu) return;
+  menu.open = false;
+  if (restoreFocus) menu.querySelector("summary").focus();
+}
+
+function tileMenu(tile) {
+  const menu = document.createElement("details");
+  menu.className = "tile-menu";
+  menu.name = "tile-actions";
+  const summary = document.createElement("summary");
+  summary.setAttribute("aria-label", `Aktionen für ${tile.label}`);
+  summary.title = "Bearbeiten oder löschen";
+  const actions = document.createElement("div");
+  actions.className = "tile-actions";
+  for (const [label, action] of [["Bearbeiten", openEditTileModal], ["Löschen", deleteTile]]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      closeTileMenu(true);
+      action(tile);
+    });
+    actions.append(button);
+  }
+  menu.append(summary, actions);
+  menu.addEventListener("toggle", () => {
+    if (!menu.open) return;
+    const box = summary.getBoundingClientRect();
+    actions.classList.toggle("above", box.bottom + actions.offsetHeight + 8 > window.innerHeight);
+    actions.classList.toggle("align-left", box.right < actions.offsetWidth + 12);
+  });
+  menu.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+  });
+  return menu;
+}
+
 function renderTiles() {
   const fragment = document.createDocumentFragment();
   const visibleTiles = state.activeCategory === "all"
@@ -255,16 +348,17 @@ function renderTiles() {
 
     const image = document.createElement("img");
     image.src = tile.icon_url || "images/link.svg";
-    image.alt = tile.icon_alt || tile.label;
+    image.alt = "";
     image.loading = "lazy";
     if (tile.icon_invert) image.classList.add("inverted");
     image.addEventListener("error", () => {
       image.src = "images/link.svg";
-      image.classList.add("inverted");
+      image.classList.remove("inverted");
     }, { once: true });
 
     const label = document.createElement("span");
     label.textContent = tile.label;
+    link.title = tile.label;
     link.append(image, label);
     link.addEventListener("click", (event) => {
       if (state.justDragged) event.preventDefault();
@@ -272,23 +366,7 @@ function renderTiles() {
     shell.appendChild(link);
 
     if (state.isAdmin) {
-      const editButton = document.createElement("button");
-      editButton.type = "button";
-      editButton.className = "tile-edit";
-      editButton.textContent = "✎";
-      editButton.title = `${tile.label} bearbeiten`;
-      editButton.setAttribute("aria-label", `${tile.label} bearbeiten`);
-      editButton.addEventListener("click", () => openEditTileModal(tile));
-      shell.appendChild(editButton);
-
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.className = "tile-delete";
-      deleteButton.textContent = "×";
-      deleteButton.title = `${tile.label} löschen`;
-      deleteButton.setAttribute("aria-label", `${tile.label} löschen`);
-      deleteButton.addEventListener("click", () => deleteTile(tile));
-      shell.appendChild(deleteButton);
+      shell.appendChild(tileMenu(tile));
       if (state.activeCategory === "all") attachDragEvents(shell, link);
     }
     fragment.appendChild(shell);
@@ -303,6 +381,7 @@ function renderTiles() {
 
 function attachDragEvents(shell, dragHandle) {
   dragHandle.addEventListener("dragstart", (event) => {
+    closeTileMenu();
     state.draggedId = shell.dataset.id;
     state.justDragged = false;
     shell.classList.add("dragging");
@@ -589,6 +668,10 @@ async function deleteTile(tile) {
 }
 
 function hideSuggestions() {
+  window.clearTimeout(suggestionTimer);
+  state.suggestionRequest += 1;
+  state.suggestions = [];
+  elements.searchSuggestions.replaceChildren();
   elements.searchSuggestions.classList.add("hidden");
   elements.searchWrapper.classList.remove("suggestions-open");
   elements.searchInput.setAttribute("aria-expanded", "false");
@@ -598,48 +681,94 @@ function hideSuggestions() {
 
 function updateSuggestionSelection() {
   const items = elements.searchSuggestions.querySelectorAll(".search-suggestion");
-  items.forEach((item, index) => item.classList.toggle("active", index === state.suggestionIndex));
+  items.forEach((item, index) => {
+    item.classList.toggle("active", index === state.suggestionIndex);
+    item.setAttribute("aria-selected", String(index === state.suggestionIndex));
+  });
   if (state.suggestionIndex >= 0 && items[state.suggestionIndex]) {
     elements.searchInput.setAttribute("aria-activedescendant", items[state.suggestionIndex].id);
+    items[state.suggestionIndex].scrollIntoView({ block: "nearest" });
   } else {
     elements.searchInput.removeAttribute("aria-activedescendant");
   }
 }
 
-function chooseSuggestion(value) {
-  elements.searchInput.value = value;
+function favoriteSuggestions(query, limit) {
+  if (!state.isAdmin) return [];
+  const term = query.toLowerCase();
+  const hits = [];
+  for (const tile of state.tiles) {
+    let url;
+    try { url = new URL(safeHttpUrl(tile.url)); } catch { continue; }
+    const host = url.hostname.replace(/^www\./, "");
+    if (!tile.label.toLowerCase().includes(term) && !host.includes(term)) continue;
+    hits.push({ tile, host, href: url.href });
+    if (hits.length >= limit) break;
+  }
+  return hits;
+}
+
+function chooseSuggestion(suggestion) {
   hideSuggestions();
+  if (typeof suggestion !== "string") {
+    if (state.isAdmin && state.tiles.includes(suggestion.tile)) window.location.assign(suggestion.href);
+    return;
+  }
+  elements.searchInput.value = suggestion;
   elements.searchForm.requestSubmit();
 }
 
-function renderSuggestions(suggestions) {
-  state.suggestions = suggestions.slice(0, 8);
-  state.suggestionIndex = -1;
-  if (!state.suggestions.length) {
-    hideSuggestions();
-    return;
-  }
+function renderFavorite(item, { tile, host }) {
+  item.classList.add("search-favorite");
+  const icon = document.createElement("img");
+  icon.className = "search-favorite-icon";
+  icon.alt = "";
+  icon.referrerPolicy = "no-referrer";
+  if (tile.icon_invert) icon.classList.add("inverted");
+  icon.addEventListener("error", () => { icon.classList.remove("inverted"); icon.src = "images/link.svg"; }, { once: true });
+  try { icon.src = safeHttpUrl(tile.icon_url, true); } catch { icon.src = "images/link.svg"; }
+  const label = document.createElement("span");
+  label.className = "search-favorite-label";
+  label.textContent = tile.label;
+  const domain = document.createElement("small");
+  domain.className = "search-favorite-host";
+  domain.textContent = host;
+  item.setAttribute("aria-label", `Favorit: ${tile.label}, ${host}`);
+  item.append(icon, label, domain);
+}
+
+// Append Google's results without replacing a focused or pressed favorite.
+function appendSuggestions(suggestions, emptyText = "") {
+  if (!suggestions.length && !emptyText) return;
   const fragment = document.createDocumentFragment();
-  state.suggestions.forEach((suggestion, index) => {
+  if (emptyText && !suggestions.length) {
+    const message = document.createElement("li");
+    message.className = "search-empty";
+    message.role = "presentation";
+    message.textContent = emptyText;
+    fragment.appendChild(message);
+  }
+  for (const suggestion of suggestions.slice(0, 8 - state.suggestions.length)) {
     const item = document.createElement("li");
-    item.id = `search-suggestion-${index}`;
+    item.id = `search-suggestion-${state.suggestions.length}`;
     item.className = "search-suggestion";
     item.role = "option";
-    item.textContent = suggestion;
-    item.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      chooseSuggestion(suggestion);
-    });
+    item.setAttribute("aria-selected", "false");
+    if (typeof suggestion === "string") item.textContent = suggestion;
+    else renderFavorite(item, suggestion);
+    item.addEventListener("mousedown", (event) => event.preventDefault());
+    item.addEventListener("click", () => chooseSuggestion(suggestion));
     fragment.appendChild(item);
-  });
-  elements.searchSuggestions.replaceChildren(fragment);
+    state.suggestions.push(suggestion);
+  }
+  elements.searchSuggestions.appendChild(fragment);
   elements.searchSuggestions.classList.remove("hidden");
   elements.searchWrapper.classList.add("suggestions-open");
   elements.searchInput.setAttribute("aria-expanded", "true");
 }
 
 function requestGoogleSuggestions(query) {
-  const requestId = ++state.suggestionRequest;
+  const requestId = state.suggestionRequest;
   const callbackName = `kh7GoogleSuggestions_${Date.now()}_${requestId}`;
   const script = document.createElement("script");
   let timeout;
@@ -652,34 +781,47 @@ function requestGoogleSuggestions(query) {
     cleanup();
     if (requestId !== state.suggestionRequest) return;
     const suggestions = Array.isArray(payload?.[1]) ? payload[1].filter((item) => typeof item === "string") : [];
-    renderSuggestions(suggestions);
+    appendSuggestions(suggestions);
   };
   script.charset = "ISO-8859-1";
   script.async = true;
   script.src = `https://suggestqueries.google.com/complete/search?client=chrome&hl=de&callback=${encodeURIComponent(callbackName)}&q=${encodeURIComponent(query)}`;
-  script.addEventListener("error", () => {
-    cleanup();
-    if (requestId === state.suggestionRequest) hideSuggestions();
-  });
-  timeout = window.setTimeout(() => {
-    cleanup();
-    if (requestId === state.suggestionRequest) hideSuggestions();
-  }, 4500);
+  script.addEventListener("error", cleanup);
+  timeout = window.setTimeout(cleanup, 4500);
   document.head.appendChild(script);
 }
 
 function handleSearchInput() {
-  window.clearTimeout(suggestionTimer);
+  hideSuggestions();
   const query = elements.searchInput.value.trim();
-  if (query.length < 2) {
-    state.suggestionRequest += 1;
-    hideSuggestions();
+  elements.favoriteSearch.setAttribute("aria-pressed", String(query.startsWith("@")));
+  if (!query) return;
+  if (query.startsWith("@")) {
+    appendSuggestions(favoriteSuggestions(query.slice(1).trim(), 8),
+      state.isAdmin ? "Keine passenden Favoriten." : "Melde dich an, um deine Favoriten zu durchsuchen.");
     return;
   }
-  suggestionTimer = window.setTimeout(() => requestGoogleSuggestions(query), 180);
+  appendSuggestions(favoriteSuggestions(query, 3));
+  if (query.length >= 2) suggestionTimer = window.setTimeout(() => requestGoogleSuggestions(query), 180);
+}
+
+function handleSearchSubmit(event) {
+  // Keep a local-only search local, including mobile keyboards and the submit button.
+  const query = elements.searchInput.value.trim();
+  if (!query.startsWith("@")) return;
+  event.preventDefault();
+  const favorite = state.suggestions[Math.max(state.suggestionIndex, 0)];
+  if (query.length > 1 && favorite?.tile) chooseSuggestion(favorite);
+  else handleSearchInput();
 }
 
 function handleSearchKeys(event) {
+  if (event.isComposing) return;
+  if (event.key === "Escape" || event.key === "Tab") {
+    if (event.key === "Escape" && !elements.searchSuggestions.classList.contains("hidden")) event.preventDefault();
+    hideSuggestions();
+    return;
+  }
   if (elements.searchSuggestions.classList.contains("hidden")) return;
   if (event.key === "ArrowDown") {
     event.preventDefault();
@@ -692,8 +834,6 @@ function handleSearchKeys(event) {
   } else if (event.key === "Enter" && state.suggestionIndex >= 0) {
     event.preventDefault();
     chooseSuggestion(state.suggestions[state.suggestionIndex]);
-  } else if (event.key === "Escape") {
-    hideSuggestions();
   }
 }
 
@@ -717,17 +857,29 @@ function bindEvents() {
   elements.versionInfo.addEventListener("click", () => openModal(elements.changelogModal));
   elements.searchInput.addEventListener("input", handleSearchInput);
   elements.searchInput.addEventListener("keydown", handleSearchKeys);
-  elements.searchInput.addEventListener("focus", () => {
-    if (state.suggestions.length && elements.searchInput.value.trim().length >= 2) renderSuggestions(state.suggestions);
+  elements.searchInput.addEventListener("focus", handleSearchInput);
+  elements.searchForm.addEventListener("submit", handleSearchSubmit);
+  elements.favoriteSearch.addEventListener("click", () => {
+    const input = elements.searchInput;
+    const value = input.value.trimStart();
+    input.value = value.startsWith("@") ? "" : "@" + value;
+    if (document.activeElement === input) handleSearchInput();
+    else input.focus();
   });
   document.querySelectorAll("[data-close-modal]").forEach((button) => {
     button.addEventListener("click", () => closeModal(button.closest(".modal")));
   });
   document.addEventListener("pointerdown", (event) => {
     if (!elements.searchWrapper.contains(event.target)) hideSuggestions();
+    if (!event.target.closest(".tile-menu[open]")) closeTileMenu();
+    if (!event.target.closest("#weather-info, #weather-panel") && !elements.weatherPanel.classList.contains("hidden")) toggleWeather();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeAllModals();
+    if (event.key === "Escape") {
+      closeTileMenu(true);
+      if (!elements.weatherPanel.classList.contains("hidden")) toggleWeather();
+      closeAllModals();
+    }
   });
 }
 
