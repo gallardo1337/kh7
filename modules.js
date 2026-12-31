@@ -30,6 +30,8 @@
   let sessionEpoch = 0;
   let cloudReady = false;
   let noteDirty = false;
+  let privacyPreview = false;
+  let appearancePending = false;
   let noteRevision = 0;
   let cloudTimer;
   let cloudWrites = Promise.resolve();
@@ -68,6 +70,7 @@
   }
   function message(parent, text) { const node = el("p", text, "module-muted"); parent.append(node); return node; }
   function money(value) { return new Intl.NumberFormat("de-DE", { style: "currency", currency: settings.currency }).format(value); }
+  function privateView() { return privacyPreview || settings.appearance?.privacy === true; }
   function storageKey() { return `kh7-modules-v1:${userId}`; }
   function save() {
     if (!userId) return false;
@@ -79,7 +82,7 @@
   }
   function updateNoteStatus(text) {
     noteStatus = text;
-    [notesDock, rightNotesDock].forEach(dock => dock.querySelectorAll("[data-note-status]").forEach(status => { status.textContent = text; status.classList.toggle("hidden", !/^Cloud/.test(text)); }));
+    [notesDock, rightNotesDock, ...(document.querySelectorAll?.(".layout-float[data-kind=note]") || [])].forEach(dock => dock.querySelectorAll("[data-note-status]").forEach(status => { status.textContent = text; status.classList.toggle("hidden", !/^Cloud/.test(text)); }));
   }
   function queueNoteSave() {
     updateNoteStatus(cloudReady ? "Wird in deinem Konto gespeichert …" : "Notiz wird synchronisiert …");
@@ -92,13 +95,25 @@
     const epoch = sessionEpoch;
     const revision = noteRevision;
     const client = state.client;
-    const payload = { user_id: userId, content: settings.noteItems[0]?.content || "", color: settings.noteItems[0]?.color || "yellow", note_items: settings.noteItems.map(note => ({ ...note })), enabled: settings.enabled.includes("notes"), module_settings: { enabled: [...settings.enabled], currency: settings.currency, holdings: settings.holdings.map(item => ({ ...item })), profiles: settings.profiles.map(item => ({ ...item })), valuation: settings.valuation, activeCSProfile: settings.activeCSProfile || "" }, updated_at: new Date().toISOString() };
+    const payload = {
+      user_id: userId, content: settings.noteItems[0]?.content || "", color: settings.noteItems[0]?.color || "yellow",
+      note_items: settings.noteItems.map(note => ({ ...note })), enabled: settings.enabled.includes("notes"),
+      module_settings: {
+        enabled: [...settings.enabled], currency: settings.currency, holdings: settings.holdings.map(item => ({ ...item })),
+        profiles: settings.profiles.map(item => ({ ...item })), valuation: settings.valuation, activeCSProfile: settings.activeCSProfile || "",
+        appearance: settings.appearance
+      },
+      updated_at: new Date().toISOString()
+    };
     cloudWrites = cloudWrites.catch(() => {}).then(async () => {
       if (epoch !== sessionEpoch) return;
       try {
         const result = await client.from("dashboard_notes").upsert(payload, { onConflict: "user_id" });
         if (result.error) throw result.error;
-        if (epoch === sessionEpoch && revision === noteRevision) { noteDirty = false; clearLegacyStorage(); updateNoteStatus("In deinem Konto gespeichert"); }
+        if (epoch === sessionEpoch && revision === noteRevision) {
+          noteDirty = false; clearLegacyStorage(); updateNoteStatus("In deinem Konto gespeichert");
+          if (appearancePending) { appearancePending = false; showToast("Einstellungen gespeichert"); }
+        }
       } catch {
         if (epoch === sessionEpoch) { updateNoteStatus("Cloud-Speicherung fehlgeschlagen · Änderungen sind noch nicht online gespeichert. Bitte diese Seite offen lassen."); showToast("Dashboard konnte nicht online gespeichert werden. Bitte die Seite offen lassen; der Abruf wird automatisch wiederholt.", "error"); }
       }
@@ -159,6 +174,7 @@
         profiles: Array.isArray(data.profiles) ? data.profiles.filter(p => p && typeof p.label === "string" && validProfile(p.profile)).slice(0, 10) : [],
         valuation: data.valuation === "cash" ? "cash" : "steam",
         activeCSProfile: typeof data.activeCSProfile === "string" ? data.activeCSProfile : "",
+        appearance: window.KH7_LAYOUT?.normalize(data.appearance) ?? data.appearance,
       };
   }
   function load() {
@@ -192,6 +208,7 @@
     valueHistory = []; openInventoryHistories.clear(); historyLoaded = false; historyError = ""; pendingHistory.clear();
     draggedNoteId = null; document.body.classList.remove("notes-dragging");
     cloudReady = false; noteDirty = false; noteRevision = 0;
+    privacyPreview = false; appearancePending = false;
     noteStatus = "Notiz wird aus deinem Konto geladen …";
     portfolioOpen = false; cryptoSettingsOpen = false;
     inventoryOpen = false;
@@ -209,6 +226,8 @@
     
   }
   function render() {
+    window.KH7_LAYOUT?.beforeRender();
+    if (typeof setDashboardPrivacy === "function") setDashboardPrivacy(!userId || !cloudReady || privateView());
     updateNoteRailWidths();
     portfolioPanel.classList.toggle("portfolio-summary", !cryptoSettingsOpen);
     grid.replaceChildren();
@@ -227,9 +246,9 @@
     portfolioButton.setAttribute("aria-expanded", String(showPortfolio && portfolioOpen));
     const total = settings.holdings.reduce((sum, h) => sum + (prices.get(h.symbol)?.price || 0) * h.amount, 0);
     const complete = settings.holdings.length && settings.holdings.every(h => prices.has(h.symbol));
-    portfolioButton.textContent = `Portfolio ${prices.size ? (complete ? "" : "≈ ") + money(total) : "—"}`;
+    portfolioButton.textContent = privateView() ? "Portfolio ••••" : `Portfolio ${prices.size ? (complete ? "" : "≈ ") + money(total) : "—"}`;
     document.getElementById("modules-empty").classList.toggle("hidden", settings.enabled.length > 0);
-    if (!userId || !cloudReady) return;
+    if (!userId || !cloudReady) { window.KH7_LAYOUT?.sync(userId, false); return; }
     for (const id of settings.enabled) {
       const module = catalog.find(item => item.id === id);
       if (id === "notes") {
@@ -238,6 +257,10 @@
           card.dataset.module = "notes"; card.dataset.noteId = note.id;
           renderNotes(card, note, index); (note.side === "right" ? rightNotesDock : notesDock).append(card);
         });
+        continue;
+      }
+      if (privateView() && (id === "crypto" || id === "cs2")) {
+        message(id === "crypto" ? portfolioPanel : inventoryPanel, "Im Privatsphäre-Modus ausgeblendet. Über das Auge kannst du die Werte wieder anzeigen.");
         continue;
       }
       if (id === "crypto" && !cryptoSettingsOpen) { renderCryptoSummary(portfolioPanel); continue; }
@@ -253,6 +276,7 @@
       module.render(card);
       (id === "bvb" ? grid : id === "notes" ? notesDock : id === "crypto" ? portfolioPanel : inventoryPanel).append(card);
     }
+    window.KH7_LAYOUT?.sync(userId, true, settings.appearance);
   }
   function renderBVB(card) { const content = el("div"); content.dataset.bvbContent = ""; card.append(content); window.KH7_RENDER_BVB(content); }
   function renderNotes(card, note, index) {
@@ -300,6 +324,7 @@
     const remove = button("", () => {
       if (!window.confirm("Diese Notiz löschen?")) return;
       settings.noteItems = settings.noteItems.filter(item => item.id !== note.id);
+      if (settings.appearance && window.KH7_LAYOUT) settings.appearance = window.KH7_LAYOUT.withoutNote(settings.appearance, note.id);
       save(true); render();
     });
     const binIcon = el("span", "", "trash-icon"); binIcon.setAttribute("aria-hidden", "true"); remove.append(binIcon);
@@ -657,6 +682,12 @@
     inventorySettings.setAttribute("aria-expanded", String(visible && inventoryOpen));
     inventoryValues.replaceChildren();
     if (!visible) return;
+    if (privateView()) {
+      const badge = el("span", "CS2 ••••", "portfolio-info inventory-badge");
+      badge.setAttribute("aria-label", "CS2-Inventar ausgeblendet");
+      inventoryValues.append(badge);
+      return;
+    }
     if (!settings.profiles.length) {
       inventoryValues.append(button("Account hinzufügen", () => { inventoryOpen = true; render(); }));
       return;
@@ -880,6 +911,22 @@
     writeNote(); event.preventDefault(); event.returnValue = "";
   });
   window.setInterval(() => { if (!document.hidden) retryNoteSync(); }, 30000);
+  window.KH7_LAYOUT?.init({
+    previewPrivacy(enabled) {
+      const previous = privateView();
+      privacyPreview = enabled;
+      if (previous !== privateView()) render();
+    },
+    commit(appearance) {
+      if (!userId || !cloudReady) return;
+      const previous = privateView();
+      settings.appearance = appearance;
+      privacyPreview = false;
+      appearancePending = true;
+      if (previous !== privateView()) render();
+      save(); clearTimeout(cloudTimer); writeNote();
+    }
+  });
   if (typeof state !== "undefined") setSession({ isAdmin: state.isAdmin, userId: state.user?.id });
   window.setInterval(() => { if (!document.hidden && userId) refreshCrypto(); }, 300000);
   window.setInterval(() => { if (!document.hidden && userId && settings.enabled.includes("cs2") && inventories.size) refreshInventories(); }, 900000);

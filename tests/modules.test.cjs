@@ -179,5 +179,23 @@ const sync = async () => { await new Promise(resolve => setTimeout(resolve, 460)
   await manageCrypto(historyPeer); await getButton(card(historyPeer,'crypto'),'Kurse aktualisieren').emit('click'); await flush();
   assert.equal([...historyRows.values()].filter(row=>row.user_id==='user-a'&&row.kind==='portfolio'&&row.currency==='EUR'&&row.day===today).length,1);
   failCrypto=true; const count=historyRows.size; await getButton(card(historyPeer,'crypto'),'Kurse aktualisieren').emit('click'); await flush(); assert.equal(historyRows.size,count); failCrypto=false;
-  console.log('PASS: one-time migration, online-only writes, notes and module restoration on fresh devices, stale local data, collapse/color/drag/delete, reconnect retry, failed initial reads, and account isolation.');
+  const appearance = { privacy: true, accent: '#1099ab', layouts: { desktop: { bvb: { x: .6, y: 120, scale: 85, width: 340 } }, mobile: {} } };
+  cloud.get('user-a').module_settings.appearance = appearance;
+  const masked = create(); masked.session({isAdmin:true,userId:'user-a'}); await flush();
+  assert.equal(masked.ids['portfolio-info'].textContent, 'Portfolio ••••');
+  assert.equal(masked.ids['inventory-values'].textContent, 'CS2 ••••');
+  await masked.ids['portfolio-info'].emit('click');
+  await manageCrypto(masked);
+  await masked.ids['inventory-settings'].emit('click');
+  for (const id of ['portfolio-panel','inventory-panel']) {
+    assert.match(masked.ids[id].textContent, /Privatsphäre-Modus/);
+    assert.equal(masked.ids[id].querySelector('svg'), null);
+    assert.doesNotMatch(masked.ids[id].textContent, /[€$]|BTC|ETH|Coins/);
+  }
+  const editor = masked.ids['notes-dock-right'].children[0].querySelector('textarea');
+  editor.value = 'Privater Test'; await editor.emit('input'); await sync();
+  assert.deepEqual(persisted().appearance, appearance);
+  assert.equal(persisted().holdings.length, 2);
+  assert.equal(persisted().profiles.length, 2);
+  console.log('PASS: migration, online-only writes, module restoration, privacy, appearance, note editing, reconnect retry, failed initial reads and account isolation.');
 })().catch(error => { console.error(error); process.exitCode=1; });

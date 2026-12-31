@@ -111,6 +111,20 @@ press("Tab");
 afterDismiss(["portal", ["late result"]]);
 assert.equal(list.children.length, 0);
 
+// A selection from before privacy mode must not open a newly hidden favorite.
+state.tiles[0].category = "privat";
+type("@portal");
+const previous = list.children[0];
+state.privacy = true;
+previous.events.click();
+assert.equal(visits.length, 3);
+type("@portal");
+assert.equal(list.children[0].className, "search-empty");
+assert.equal(timers.size, 0);
+state.privacy = false;
+type("@portal");
+assert.equal(list.children[0].children[2].textContent, "example.org");
+
 state.isAdmin = false;
 type("portal");
 assert.equal(list.children.length, 0);

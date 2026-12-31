@@ -1,0 +1,60 @@
+:root {
+  --accent-ink: #0e1e16;
+  --accent-text: #9af77c;
+  --accent-tint: color-mix(in srgb, var(--accent-text) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent-text) 62%, transparent);
+}
+
+/* Preserve the original category palette until a custom accent is selected. */
+[data-custom-accent] .category-tab { --category-color: var(--accent-text); }
+[data-custom-accent] :is(.category-tab[aria-pressed="true"], .primary-btn, .search-button:hover,
+  .favorite-search:hover, .favorite-search[aria-pressed="true"]) {
+  background: var(--highlight-color);
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 2px 6px #0002;
+}
+[data-custom-accent] .primary-btn:hover:not(:disabled) {
+  filter: none;
+  box-shadow: inset 0 0 0 1px var(--accent-text), 0 0 0 3px var(--accent-tint);
+}
+[data-custom-accent] #add-tile-btn,
+[data-custom-accent] .dashboard-bar :is(button, a):is([aria-expanded="true"], :hover) {
+  color: var(--accent-text);
+}
+[data-custom-accent] :is(button, a, summary, textarea, select, input):not(.sticky-note *):focus-visible {
+  outline-color: var(--accent-text);
+}
+[data-custom-accent] .modal :is(.text-btn, .close-btn):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+[data-custom-accent] .search-input { caret-color: var(--accent-text); }
+[data-custom-accent] .search-input:focus,
+[data-custom-accent] .search-wrapper.suggestions-open .search-input {
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 #fff2, 0 0 0 4px color-mix(in srgb, var(--accent-text) 5%, transparent), 0 8px 32px #0003;
+}
+[data-custom-accent] .search-suggestion.active {
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  background: var(--accent-tint);
+}
+[data-custom-accent] .tile-shell.drag-over .tile,
+[data-custom-accent] .stacked-form :is(input:not([type="checkbox"]), select):focus {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+[data-custom-accent] .add-choice:hover:not(:disabled),
+[data-custom-accent] .calendar-day[aria-pressed="true"] {
+  border-color: var(--accent-text);
+  background: var(--accent-tint);
+}
+[data-custom-accent] .calendar-day[aria-pressed="true"][data-holiday=""] { color: var(--accent-text); }
+[data-custom-accent] .calendar-day[data-has-events="true"]::after { background: var(--accent-text); }
+[data-custom-accent] #calendar-event-birthday,
+[data-custom-accent] .module-picker-item input { accent-color: var(--highlight-color); }
+[data-custom-accent] .value-history-toolbar button[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+}
+[data-custom-accent] .history-line { stroke: var(--accent-text); }
+[data-custom-accent] .value-history circle { fill: var(--accent-text); }

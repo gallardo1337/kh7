@@ -19,6 +19,14 @@ Persönliche Startseite mit Google-Suche, Wetter und zentral gespeicherten Kache
 
 Die Datenbankrichtlinien geben unangemeldeten Besuchern keine Kacheln aus. Nur das explizit eingetragene Admin-Konto darf Kacheln sehen, anlegen, bearbeiten, löschen oder ihre Reihenfolge verändern.
 
+## Persönliche Startseite
+
+Nach der Anmeldung öffnet das Zahnrad oben rechts die Einstellungen. Die Akzentfarbe lässt sich über Farbfelder, die Farbauswahl des Browsers oder einen Hex-Code festlegen. „Layout bearbeiten“ übernimmt die Vorschau. Die Schaltfläche „Speichern“ übernimmt alle Änderungen ins Konto, „Abbrechen“ oder Escape verwirft den Entwurf.
+
+Im Layout-Editor lassen sich die Module einzeln verschieben und über die Ecke oder den Regler skalieren. Auf Touchscreens haben große Module dafür einen Griff oben links. Über die Auswahlliste lassen sich auch verdeckte Module erreichen und mit dem Fadenkreuz in die Bildschirmmitte holen. Die Pfeiltasten bewegen das fokussierte Modul oder ändern am Eckgriff die Größe. Umschalt vergrößert den Schritt. Das Standardlayout gilt jeweils für die aktuelle Ansicht, bis 760 Pixel für Mobilgeräte und darüber für Desktop.
+
+Das Auge schaltet den Privatsphäre-Modus direkt um. Es blendet Portfolio- und Inventarwerte samt Verlauf sowie den Tab „Privat“ und seine Favoriten im Raster und in der Suche aus. Die Daten bleiben im Konto. Der Modus dient als Sichtschutz auf dem Dashboard. Freitext, etwa in Notizen und Kalenderterminen, bleibt sichtbar.
+
 ## Module
 
 Nach der Anmeldung über das Plus oben wählen, ob eine Link-Kachel, Notizen, ein Krypto-Portfolio oder CS2-Inventare hinzugefügt werden sollen. Weitere Notizen können jederzeit erneut über Plus → Notizen hinzugefügt werden (bis zu 50). Bereits aktivierte Portfolio- und Inventarmodule werden in der Auswahl kenntlich gemacht. Ausblenden löscht keine Eingaben. Notiztexte, individuelle Farben und Klappzustände werden pro Konto in Supabase gespeichert und beim Anmelden geladen. Auch Portfolio-Mengen, Steam-Profile, Währung und aktivierte Module werden im Konto gespeichert und auf anderen Geräten beim Anmelden geladen. Neue Dashboarddaten werden nicht in localStorage geschrieben.

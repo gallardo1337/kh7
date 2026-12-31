@@ -31,6 +31,7 @@ const state = {
   sessionToken: undefined,
   authMode: "login",
   activeCategory: "all",
+  privacy: true,
   editingTileId: null,
   categoryTouched: false,
 };
@@ -329,11 +330,21 @@ function tileMenu(tile) {
   return menu;
 }
 
+function setDashboardPrivacy(enabled) {
+  if (state.privacy === enabled) return;
+  state.privacy = enabled;
+  hideSuggestions();
+  for (const button of elements.categoryButtons) {
+    if (button.dataset.category === "privat") button.classList.toggle("hidden", enabled);
+  }
+  if (enabled && state.activeCategory === "privat") setActiveCategory("all");
+  else renderTiles();
+}
+
 function renderTiles() {
   const fragment = document.createDocumentFragment();
-  const visibleTiles = state.activeCategory === "all"
-    ? state.tiles
-    : state.tiles.filter((tile) => tile.category === state.activeCategory);
+  const visibleTiles = state.tiles.filter(tile => visibleFavorite(tile) &&
+    (state.activeCategory === "all" || tile.category === state.activeCategory));
   visibleTiles.forEach((tile) => {
     const shell = document.createElement("div");
     shell.className = "tile-shell";
@@ -693,11 +704,16 @@ function updateSuggestionSelection() {
   }
 }
 
+function visibleFavorite(tile) {
+  return !state.privacy || tile.category !== "privat";
+}
+
 function favoriteSuggestions(query, limit) {
   if (!state.isAdmin) return [];
   const term = query.toLowerCase();
   const hits = [];
   for (const tile of state.tiles) {
+    if (!visibleFavorite(tile)) continue;
     let url;
     try { url = new URL(safeHttpUrl(tile.url)); } catch { continue; }
     const host = url.hostname.replace(/^www\./, "");
@@ -711,7 +727,7 @@ function favoriteSuggestions(query, limit) {
 function chooseSuggestion(suggestion) {
   hideSuggestions();
   if (typeof suggestion !== "string") {
-    if (state.isAdmin && state.tiles.includes(suggestion.tile)) window.location.assign(suggestion.href);
+    if (state.isAdmin && state.tiles.includes(suggestion.tile) && visibleFavorite(suggestion.tile)) window.location.assign(suggestion.href);
     return;
   }
   elements.searchInput.value = suggestion;
